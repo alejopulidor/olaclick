@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  # Test Database
+  postgres-test:
+    image: postgres:15-alpine
+    container_name: olaclick-postgres-test
+    environment:
+      POSTGRES_DB: olaclick_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    networks:
+      - test-network
+
+  # Test Redis
+  redis-test:
+    image: redis:7-alpine
+    container_name: olaclick-redis-test
+    command: redis-server --requirepass redis_password
+    ports:
+      - "6380:6379"
+    networks:
+      - test-network
+
+  # Test Application
+  app-test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: olaclick-app-test
+    environment:
+      NODE_ENV: test
+      PORT: 3000
+      
+      # Database Configuration
+      POSTGRES_HOST: postgres-test
+      POSTGRES_PORT: 5432
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DATABASE: olaclick_test
+      SEQUELIZE_DIALECT: postgres
+      
+      # Redis Configuration
+      REDIS_HOST: redis-test
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redis_password
+      REDIS_TTL: 3600
+      
+      # Bull Board Configuration
+      BULL_BOARD_USER: admin
+      BULL_BOARD_PASSWORD: admin123
+      
+    depends_on:
+      - postgres-test
+      - redis-test
+    networks:
+      - test-network
+    command: npm run test:e2e
+
+networks:
+  test-network:
+    driver: bridge
